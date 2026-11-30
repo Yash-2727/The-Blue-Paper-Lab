@@ -1,0 +1,15 @@
+# Node dependencies and local configuration
+node_modules/
+backend/node_modules/
+.env
+backend/.env
+
+# Local database files (keep real sample data backed up separately)
+backend/data/*.sqlite
+backend/data/*.sqlite-shm
+backend/data/*.sqlite-wal
+
+# Editor / operating system files
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,10 @@
+{
+  "name": "tbpl-water-testing-backend",
+  "version": "1.0.1",
+  "private": true,
+  "description": "Node.js REST API and SQLite database for THE BLUE PAPER LAB Aquarium 7-in-1 testing app",
+  "main": "server.js",
+  "scripts": {"start": "node server.js", "dev": "node --watch server.js"},
+  "engines": {"node": ">=20"},
+  "dependencies": {"cors": "^2.8.5", "express": "^4.21.2", "express-rate-limit": "^7.5.0", "helmet": "^8.0.0", "sql.js": "^1.13.0"}
+}

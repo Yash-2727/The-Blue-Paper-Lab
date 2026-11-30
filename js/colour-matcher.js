@@ -36,27 +36,31 @@
     return Math.sqrt(Math.max(0,x*x+y*y+z*z+Rt*y*z));
   }
   function rgbDistance(a,b){return Math.hypot(a.r-b.r,a.g-b.g,a.b-b.b)}
+  function chromaticityDistance(a,b){const sa=Math.max(1,a.r+a.g+a.b),sb=Math.max(1,b.r+b.g+b.b);return Math.hypot(a.r/sa-b.r/sb,a.g/sa-b.g/sb,a.b/sa-b.b/sb)}
   function matchAll(colour,param){
     if(!colour||!param||!Array.isArray(param.levels)||!param.levels.length)throw new Error('A pad colour and chart levels are required.');
     const measured=rgbToLab(colour);
     const ranked=param.levels.map((level,index)=>{
-      const ref=rgb(level[1]),lab=rgbToLab(ref),dE=deltaE2000(measured,lab),dRGB=rgbDistance(colour,ref);
-      return {value:String(level[0]),hex:String(level[1]).toUpperCase(),deltaE2000:+dE.toFixed(3),distance:+dE.toFixed(3),rgbDistance:+dRGB.toFixed(2),method:'CIEDE2000',lab,referenceLab:lab,index};
-    }).sort((a,b)=>a.deltaE2000-b.deltaE2000);
+      const ref=rgb(level[1]),lab=rgbToLab(ref),dE=deltaE2000(measured,lab),dRGB=rgbDistance(colour,ref),dChroma=chromaticityDistance(colour,ref);
+      // ΔE00 remains the primary perceptual metric; normalized RGB chromaticity
+      // is a modest secondary term to reduce brightness-driven false matches.
+      const composite=dE+(dChroma*18);
+      return {value:String(level[0]),hex:String(level[1]).toUpperCase(),deltaE2000:+dE.toFixed(3),compositeScore:+composite.toFixed(3),distance:+composite.toFixed(3),chromaticityDistance:+dChroma.toFixed(5),rgbDistance:+dRGB.toFixed(2),method:'CIEDE2000 + normalized chromaticity tie-break',lab,referenceLab:lab,index};
+    }).sort((a,b)=>a.compositeScore-b.compositeScore);
     return ranked.map((item,i)=>({...item,rank:i+1,deltaToNext:i<ranked.length-1?+(ranked[i+1].deltaE2000-item.deltaE2000).toFixed(3):null}));
   }
   function assessMatch(best,second){
     if(!second)return {status:'insufficient-reference-levels',label:'Insufficient chart levels',review:true,reason:'Only one reference level is available.'};
-    const gap=+(second.deltaE2000-best.deltaE2000).toFixed(3);
+    const gap=+(second.compositeScore-best.compositeScore).toFixed(3);
     // Provisional ranking ambiguity flag only. It is not a validated accuracy
     // threshold and must be tuned using instrument-verified samples.
-    if(gap<1)return {status:'ambiguous',label:'Ambiguous match — review',review:true,reason:'The two closest chart colours have very similar ΔE00 scores.'};
+    if(gap<1.5)return {status:'ambiguous',label:'Ambiguous match — review',review:true,reason:'The two closest chart colours have very similar ΔE00 scores.'};
     return {status:'ranked-match',label:'Closest chart match',review:false,reason:'The closest chart level ranks ahead of the second-best level; analytical accuracy is not established.'};
   }
   function match(colour,param){
     const ranked=matchAll(colour,param),best=ranked[0],second=ranked[1]||null;
     const assessment=assessMatch(best,second);
-    return {...best,topMatches:ranked.slice(0,3),secondBest:second?{value:second.value,deltaE2000:second.deltaE2000,hex:second.hex}:null,matchGap:second?+(second.deltaE2000-best.deltaE2000).toFixed(3):null,assessment,lab:rgbToLab(colour)};
+    return {...best,topMatches:ranked.slice(0,3),secondBest:second?{value:second.value,deltaE2000:second.deltaE2000,compositeScore:second.compositeScore,hex:second.hex}:null,matchGap:second?+(second.compositeScore-best.compositeScore).toFixed(3):null,assessment,lab:rgbToLab(colour)};
   }
-  window.ColourMatcher={match,matchAll,rgbDistance,rgbToLab,deltaE2000};
+  window.ColourMatcher={match,matchAll,rgbDistance,chromaticityDistance,rgbToLab,deltaE2000};
 })();

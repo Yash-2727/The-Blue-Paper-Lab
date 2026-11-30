@@ -1,0 +1,12 @@
+THE BLUE PAPER LAB — Aquarium 7-in-1 Strip Analysis
+Version 1.7.2 — Detector regression fix
+
+This version restores the v1.6.0 seven-pad detector acceptance criteria after
+v1.7.0/v1.7.1 added overly strict geometry and colour-diversity gates that
+rejected valid strips. The image loading fix from v1.7.1 remains in place.
+Other v1.7.0 changes (customer form, report template and colour matching) are
+retained.
+
+Important: the restored detector is a computer-vision heuristic, not a trained
+image classifier. Random-image rejection and valid-strip acceptance need to be
+validated against a representative image set before operational use.

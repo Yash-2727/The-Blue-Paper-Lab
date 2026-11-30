@@ -2,8 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>THE BLUE PAPER LAB APP | Field Strip Analysis</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#142b3a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="The Blue Paper Lab">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <title>The Blue Paper Lab</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -17,17 +26,18 @@
       <div class="nav-label">WORKSPACE</div>
       <button class="nav active" data-view="testing">◉ <span>New test</span></button>
       <button class="nav" data-view="records">▤ <span>Test records</span></button>
+      <button class="nav" data-view="map">⌖ <span>Water quality map</span></button>
       <button class="nav" data-view="charts">▦ <span>Reference charts</span></button>
       <button class="nav" data-view="guide">ⓘ <span>How it works</span></button>
       <div class="side-note"><b>Phase 1 prototype</b><p>Image-assisted screening. Confirm results using validated methods before issuing compliance decisions.</p></div>
-      <div class="side-foot">Version 1.4.5 · Browser storage</div>
+      <div class="side-foot">Version 1.7.5 · Full-screen water quality map</div>
     </aside>
 
     <main class="main">
       <section id="view-testing" class="view">
         <div class="page-heading">
           <div><div class="eyebrow">FIELD WORKFLOW / 01</div><h1>New strip analysis</h1><p>Aquarium Test Strips 7-in-1 · Three reacted strips · Seven parameters.</p></div>
-          <div class="pill">● Draft workspace</div>
+          <div class="inline-actions"><button class="btn secondary" id="openMapFromTest">Show Map</button><div class="pill">● Draft workspace</div></div>
         </div>
 
         <div class="grid two">
@@ -36,7 +46,11 @@
             <div class="form-grid">
               <label>Sample ID<input id="sampleId" placeholder="Auto-generated"></label>
               <label>Testing date<input id="testingDate" type="date"></label>
-              <label>Customer / site<input id="customer" placeholder="Customer or location name"></label>
+              <label>Customer name<input id="customer" placeholder="Customer / contact person"></label>
+              <label>Mobile number<input id="customerMobile" inputmode="tel" placeholder="10-digit mobile"></label>
+              <label>Email address<input id="customerEmail" type="email" placeholder="Email (optional)"></label>
+              <label>Organization / company<input id="customerOrganization" placeholder="Company / organization (optional)"></label>
+              <label class="span2">Customer address<input id="customerAddress" placeholder="Full address / landmark"></label>
               <label>Technician<input id="technician" placeholder="Technician name"></label>
               <label>Water source<select id="waterSource"><option>Household tap</option><option>Borewell</option><option>Open well</option><option>Municipal</option><option>Aquarium</option><option>River / lake</option><option>Agricultural</option><option>Other</option></select></label>
               <label>Pincode<input id="pincode" inputmode="numeric" placeholder="6-digit pincode"></label>
@@ -62,7 +76,7 @@
             <div class="replicate-card" data-rep="2"><div class="rep-title"><b>Strip 2</b><span class="rep-status">Waiting for image</span></div><label class="upload-zone"><input type="file" accept="image/*" class="strip-file" data-rep="2"><span class="upload-icon">＋</span><b>Upload / capture image</b><small>JPG, PNG or camera image</small></label><div class="preview-wrap"><canvas id="canvas2"></canvas></div><div class="verification-result" id="verify2" aria-live="polite">Image verification will run after upload.</div><div class="rep-controls"><button class="btn small secondary analyze-one" data-rep="2">Analyze image</button><button class="btn small ghost clear-one" data-rep="2">Remove</button></div></div>
             <div class="replicate-card" data-rep="3"><div class="rep-title"><b>Strip 3</b><span class="rep-status">Waiting for image</span></div><label class="upload-zone"><input type="file" accept="image/*" class="strip-file" data-rep="3"><span class="upload-icon">＋</span><b>Upload / capture image</b><small>JPG, PNG or camera image</small></label><div class="preview-wrap"><canvas id="canvas3"></canvas></div><div class="verification-result" id="verify3" aria-live="polite">Image verification will run after upload.</div><div class="rep-controls"><button class="btn small secondary analyze-one" data-rep="3">Analyze image</button><button class="btn small ghost clear-one" data-rep="3">Remove</button></div></div>
           </div>
-          <div class="notice compact"><b>Automatic image gate:</b> each upload is screened for the Aquarium 7-in-1 strip pattern (a narrow aligned sequence of reagent pads) and image focus/exposure. Images that do not pass are blocked from colour analysis. This is a strict computer-vision screen, not a trained AI classifier; technician inspection remains mandatory.</div>
+          <div class="notice compact"><b>Automatic image gate:</b> each upload is screened for the Aquarium 7-in-1 strip pattern (a narrow aligned sequence of reagent pads) and image focus/exposure. Images that do not pass are blocked from colour analysis. Manual pad marking is disabled. This is a stricter computer-vision pattern gate, not a trained AI classifier; technician inspection remains mandatory.</div>
           <div class="toolbar"><button class="btn primary" id="analyzeAll">Analyze all 3 strips</button><button class="btn secondary" id="resetTest">Reset test</button><span id="analysisStatus" class="muted">Upload all three images to begin.</span></div>
         </article>
 
@@ -73,7 +87,24 @@
         </article>
       </section>
 
-      <section id="view-records" class="view hidden">
+
+      <section id="view-map" class="view map-fullscreen hidden">
+        <header class="map-topbar">
+          <div><div class="eyebrow">BLUE PAPER LAB / GEOGRAPHIC INTELLIGENCE</div><h1>Water Quality Map</h1><p>Explore actual paper-strip sampling locations and their screening results.</p></div>
+          <div class="map-top-actions"><span id="mapDataCount" class="pill">Loading samples…</span><button class="btn secondary" id="refreshMap">Refresh</button><button class="btn primary" id="closeMap">Back to workspace</button></div>
+        </header>
+        <div class="map-controls">
+          <label>Parameter<select id="mapParameter"><option value="all">All parameters</option><option value="pH">pH</option><option value="Nitrate">Nitrate</option><option value="Nitrite">Nitrite</option><option value="Chlorine">Chlorine</option><option value="Total Hardness">Total Hardness</option><option value="Total Alkalinity">Total Alkalinity</option><option value="Carbonate Hardness">Carbonate Hardness</option></select></label>
+          <label>Water source<select id="mapSource"><option value="all">All sources</option><option>Household tap</option><option>Borewell</option><option>Open well</option><option>Municipal</option><option>River / lake</option><option>Agricultural</option><option>Aquarium</option><option>Other</option></select></label>
+          <label>Screening status<select id="mapStatus"><option value="all">All statuses</option><option value="review">Review / caution</option><option value="within">No flagged match</option><option value="unknown">Not classified</option></select></label>
+          <label>Testing period<select id="mapPeriod"><option value="all">All time</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></label>
+          <label class="map-search-label">Search pincode / village<input id="mapSearch" placeholder="e.g. 441205 or Nagbhid"></label>
+        </div>
+        <div class="map-legend"><span><i class="map-dot green"></i>No flagged match</span><span><i class="map-dot amber"></i>Review recommended</span><span><i class="map-dot grey"></i>Location / result incomplete</span><small>Screening only — not a drinking-water safety certification.</small></div>
+        <div id="tbplMap" role="application" aria-label="Water quality sample locations map"><div class="map-loading">Loading map…</div></div>
+        <div id="mapMessage" class="map-message" aria-live="polite">Map displays saved samples with usable GPS coordinates. Pincode-only samples can be located approximately when online geocoding is available.</div>
+      </section>
+\n      <section id="view-records" class="view hidden">
         <div class="page-heading"><div><div class="eyebrow">WORKSPACE / 02</div><h1>Test records</h1><p>Previously saved tests on this browser.</p></div><button class="btn secondary" id="exportRecords">Export records JSON</button></div>
         <article class="panel"><div id="recordsList" class="empty-state">No saved records yet.</div></article>
       </section>
@@ -99,19 +130,26 @@
         <div class="page-heading"><div><div class="eyebrow">REFERENCE / 04</div><h1>How this prototype works</h1><p>Practical operating notes and limitations.</p></div></div>
         <article class="panel guide">
           <h2>Recommended workflow</h2>
-          <ol><li>Create or verify a manufacturer and model profile in Reference charts.</li><li>Enter sample details and select the matching profile.</li><li>Upload three separate reacted-strip images. Each image passes through the automatic strip-pattern and focus/exposure gate before analysis is enabled.</li><li>Run analysis. The prototype automatically detects seven aligned pad regions, samples the central ROI using median channel values and displays numbered markers for technician review. If all seven cannot be detected confidently, analysis is blocked.</li><li>Review pad colours, quality warnings and nearest chart matches and the top-three ΔE00 diagnostics. Correct pad positions or concentrations when needed.</li><li>Save the record and download the report.</li></ol>
-          <h2>Colour matching approach</h2><p>For each pad, the app samples the central region using median RGB channel values to reduce the influence of glare, edge shadows and isolated pixels. It converts the measured and reference sRGB colours to CIELAB (D65/2°), ranks all chart swatches using CIEDE2000 (ΔE00), and displays the three closest matches, best/second-best score and score gap. The score gap is diagnostic only; no universal confidence threshold is claimed. Different cameras, lighting, white balance, strip chemistry, reaction time and pad ageing can change the apparent colour.</p>
+          <ol><li>Create or verify a manufacturer and model profile in Reference charts.</li><li>Enter sample details and select the matching profile.</li><li>Upload three separate reacted-strip images. Each image passes through the automatic strip-pattern and focus/exposure gate before analysis is enabled.</li><li>Run analysis. The prototype automatically detects seven aligned pad regions, samples central colour regions and displays numbered markers for technician review. Images that fail strip-pattern identity checks are rejected without manual marking.</li><li>Review pad colours, quality warnings and nearest chart matches and the top-three ΔE00 diagnostics. Review the chart-match diagnostics and selected concentrations.</li><li>Save the record and download the report.</li></ol>
+          <h2>Colour matching approach</h2><p>For each pad, the app samples the central region using a nine-patch central robust median with luminance/outlier filtering to reduce the influence of glare, edge shadows and isolated pixels. It converts the measured and reference sRGB colours to CIELAB (D65/2°), ranks chart swatches using CIEDE2000 (ΔE00) plus a modest normalized RGB chromaticity consistency term, and displays the three closest matches, best/second-best score and score gap. The score gap is diagnostic only; no universal confidence threshold is claimed. Different cameras, lighting, white balance, strip chemistry, reaction time and pad ageing can change the apparent colour.</p>
           <h2>Validation required before deployment</h2><ul><li>Verify the digitized chart colours against controlled reference images and the package instructions.</li><li>Build a validation dataset using known concentrations and reference laboratory methods.</li><li>Determine repeatability, bias, detection limits and uncertainty for each parameter.</li><li>Do not use this prototype to certify drinking-water safety or replace BIS/NABL-aligned methods.</li><li>Local browser storage is not a secure multi-user database and does not sync between devices.</li></ul>
         </article>
       </section>
     </main>
   </div>
+  <script src="js/api-client.js"></script>
   <script src="js/chart-manager.js"></script>
   <script src="js/image-verifier.js"></script>
   <script src="js/image-engine.js"></script>
   <script src="js/colour-matcher.js"></script>
   <script src="js/replicate-analysis.js"></script>
   <script src="js/report-generator.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="js/script.js"></script>
+  <script>
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(err => console.warn("Offline app setup unavailable:", err)));
+    }
+  </script>
 </body>
 </html>

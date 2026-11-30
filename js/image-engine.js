@@ -19,30 +19,23 @@
   // calculate a median RGB per patch, then combine the patch medians. This
   // reduces sensitivity to local glare, shadows and uneven reagent wetting.
   function samplePad(canvas,point){
-    const w=canvas.width,h=canvas.height;
-    const pw=Math.max(8,Number(point.width)||14),ph=Math.max(8,Number(point.height)||14);
-    const cx=Number(point.x),cy=Number(point.y);
-    const patchW=Math.max(3,Math.floor(pw*.16)),patchH=Math.max(3,Math.floor(ph*.16));
-    const offsets=[[0,0],[-.20,-.20],[.20,-.20],[-.20,.20],[.20,.20]];
-    const regions=[];
+    const w=canvas.width,h=canvas.height,pw=Math.max(8,Number(point.width)||14),ph=Math.max(8,Number(point.height)||14),cx=Number(point.x),cy=Number(point.y);
+    // Sample only the inner pad area (avoid pad edges, shadows and backing).
+    const patchW=Math.max(3,Math.floor(pw*.12)),patchH=Math.max(3,Math.floor(ph*.12));
+    const offsets=[[0,0],[-.16,0],[.16,0],[0,-.16],[0,.16],[-.12,-.12],[.12,-.12],[-.12,.12],[.12,.12]],regions=[];
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
     for(const [ox,oy] of offsets){
-      const x0=Math.max(0,Math.floor(cx+ox*pw-patchW)),y0=Math.max(0,Math.floor(cy+oy*ph-patchH));
-      const x1=Math.min(w,Math.ceil(cx+ox*pw+patchW+1)),y1=Math.min(h,Math.ceil(cy+oy*ph+patchH+1));
-      if(x1<=x0||y1<=y0)continue;
-      const d=canvas.getContext('2d',{willReadFrequently:true}).getImageData(x0,y0,x1-x0,y1-y0).data;
-      const R=[],G=[],B=[];
-      for(let i=0;i<d.length;i+=4){
-        if(d[i+3]<200)continue;
-        const lum=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];
-        if(lum<8)continue;
-        R.push(d[i]);G.push(d[i+1]);B.push(d[i+2]);
-      }
-      if(R.length)regions.push({r:median(R),g:median(G),b:median(B),pixels:R.length});
+      const x0=Math.max(0,Math.floor(cx+ox*pw-patchW)),y0=Math.max(0,Math.floor(cy+oy*ph-patchH)),x1=Math.min(w,Math.ceil(cx+ox*pw+patchW+1)),y1=Math.min(h,Math.ceil(cy+oy*ph+patchH+1));
+      if(x1<=x0||y1<=y0)continue;const d=ctx.getImageData(x0,y0,x1-x0,y1-y0).data,R=[],G=[],B=[],L=[];
+      for(let i=0;i<d.length;i+=4){if(d[i+3]<200)continue;const lum=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];if(lum<18||lum>248)continue;R.push(d[i]);G.push(d[i+1]);B.push(d[i+2]);L.push(lum)}
+      if(R.length<5)continue;
+      const lm=median(L);const kept=[];for(let i=0;i<L.length;i++)if(Math.abs(L[i]-lm)<Math.max(38,lm*.55))kept.push(i);
+      if(kept.length>=5)regions.push({r:median(kept.map(i=>R[i])),g:median(kept.map(i=>G[i])),b:median(kept.map(i=>B[i])),pixels:kept.length});
     }
-    if(!regions.length)throw Error('No usable pixels in detected pad regions');
+    if(regions.length<4)throw Error('Insufficient clean central-pad pixels; retake with better lighting and focus');
     const r=median(regions.map(x=>x.r)),g=median(regions.map(x=>x.g)),b=median(regions.map(x=>x.b));
     const spreads={r:+(Math.max(...regions.map(x=>x.r))-Math.min(...regions.map(x=>x.r))).toFixed(1),g:+(Math.max(...regions.map(x=>x.g))-Math.min(...regions.map(x=>x.g))).toFixed(1),b:+(Math.max(...regions.map(x=>x.b))-Math.min(...regions.map(x=>x.b))).toFixed(1)};
-    return {r:Math.round(r),g:Math.round(g),b:Math.round(b),hex:hex(r,g,b),sampleCount:regions.reduce((n,x)=>n+x.pixels,0),regionCount:regions.length,regionSamples:regions.map(x=>({r:Math.round(x.r),g:Math.round(x.g),b:Math.round(x.b),pixels:x.pixels})),channelSpread:spreads,method:'five-region median-of-medians'};
+    return {r:Math.round(r),g:Math.round(g),b:Math.round(b),hex:hex(r,g,b),sampleCount:regions.reduce((n,x)=>n+x.pixels,0),regionCount:regions.length,regionSamples:regions.map(x=>({r:Math.round(x.r),g:Math.round(x.g),b:Math.round(x.b),pixels:x.pixels})),channelSpread:spreads,method:'9-patch central robust median with luminance/outlier rejection'};
   }
   // Exact-file fingerprint only. Perceptual whole-scene hashes are deliberately
   // not used to reject replicates because a shared background can dominate them.

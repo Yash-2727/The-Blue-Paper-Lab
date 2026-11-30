@@ -1,0 +1,33 @@
+THE BLUE PAPER LAB — Aquarium 7-in-1 Strip Analysis
+Version 1.7.3 — Pale-pad detection and orientation-review fix
+
+Changes:
+- Added a CIE Lab chroma-profile fallback for pale/low-saturation reagent pads.
+  It uses at least three aligned chromatic pad components as strip-location
+  anchors, then detects the remaining pad bands in the strip's central lane.
+- Added a compact-pad shape/area check to reduce false matches from chart
+  swatches and small text fragments.
+- Changed chart-based orientation comparison to be advisory when scores are
+  inconclusive. Only a strong reverse-order advantage blocks a strip. The UI
+  marks inconclusive orientation for visual confirmation instead of rejecting
+  otherwise valid strips.
+- Retained v1.7.1 image-load fix and v1.7.0 customer form, report redesign,
+  and colour comparison changes.
+
+Regression testing performed with four user-supplied reacted-strip images:
+- All four images: 7/7 pad centres detected and image verification accepted.
+- Three images were detected by the existing chromatic component pass.
+- One pale-pad image was detected by the new Lab-profile fallback.
+- A bottle-chart photograph that had previously produced a false sequence is
+  now rejected by the compact-pad shape/area gate.
+- Chart-based orientation scores for the four supplied images are close; they
+  are accepted with a visual-confirmation notice rather than being blocked.
+
+Limitations:
+- This is heuristic computer vision, not a trained image classifier.
+- One additional bundled test image of a strip on a strongly coloured orange
+  background remains rejected; wider image-set validation is still required.
+- Browser end-to-end upload testing was not performed in this environment.
+- The chart HEX values remain photographic approximations, not calibrated
+  reference standards. Confirm pad orientation visually and treat readings as
+  screening results until validation is completed.

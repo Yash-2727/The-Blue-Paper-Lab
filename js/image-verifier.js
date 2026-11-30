@@ -18,7 +18,7 @@
     for(let i=0;i<n;i++){
       const k=i*4,z=hsv(data[k],data[k+1],data[k+2]);
       // Adaptive chroma gate: exclude neutral paper and low-level sensor noise.
-      // Pale pads are handled by the manual marking fallback if not separable.
+      // Low-saturation pads are not included in colour-component detection; failed images are rejected rather than manually overridden.
       if(z.s>=.075 && z.v>.12 && z.v<.995) mask[i]=1;
     }
     for(let start=0;start<n;start++){
@@ -44,6 +44,64 @@
     }
     if(out.length>400)out.sort((a,b)=>b.area-a.area).length=400;
     return out;
+  }
+
+
+  // Convert sRGB to CIE Lab (D65) for a low-saturation pad fallback.
+  function rgbLab(r,g,b){
+    const lin=v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)};
+    r=lin(r);g=lin(g);b=lin(b);
+    const x=(r*.4124564+g*.3575761+b*.1804375)/.95047;
+    const y=(r*.2126729+g*.7151522+b*.0721750);
+    const z=(r*.0193339+g*.1191920+b*.9503041)/1.08883;
+    const f=v=>v>.008856451679?Math.cbrt(v):7.787037037*v+16/116;
+    const fx=f(x),fy=f(y),fz=f(z);
+    return [116*fy-16,500*(fx-fy),200*(fy-fz)];
+  }
+
+  // Fallback for pale reagent pads: use three or more chromatic pad anchors
+  // to locate the strip, then scan its narrow central lane in Lab chroma.
+  // This avoids requiring every pad to exceed the HSV saturation threshold.
+  function labProfileFallback(data,w,h,comps,axis){
+    const cross=axis==='vertical'?'cx':'cy',along=axis==='vertical'?'cy':'cx';
+    const crossSize=axis==='vertical'?'w':'h',alongSize=axis==='vertical'?'h':'w';
+    let anchorGroup=[];
+    for(const anchor of comps){
+      const group=comps.filter(p=>Math.abs(p[cross]-anchor[cross])<Math.max(14,anchor[crossSize]*1.25)&&
+        p[crossSize]/Math.max(1,anchor[crossSize])>=.38&&p[crossSize]/Math.max(1,anchor[crossSize])<=2.6&&
+        p[alongSize]/Math.max(1,anchor[alongSize])>=.38&&p[alongSize]/Math.max(1,anchor[alongSize])<=2.6);
+      const deduped=dedupeAlong(group,along,cross,crossSize);
+      if(deduped.length>anchorGroup.length)anchorGroup=deduped;
+    }
+    if(anchorGroup.length<3)return [];
+    const medCross=anchorGroup.map(p=>p[crossSize]).sort((a,b)=>a-b)[Math.floor(anchorGroup.length/2)];
+    const center=anchorGroup.reduce((sum,p)=>sum+p[cross],0)/anchorGroup.length;
+    const half=Math.max(5,Math.round(medCross*.35));
+    const c1=Math.max(0,Math.floor(center-half)),c2=Math.min(axis==='vertical'?w:h,Math.ceil(center+half));
+    const length=axis==='vertical'?h:w,profile=new Float32Array(length);
+    for(let pos=0;pos<length;pos++){
+      let rr=0,gg=0,bb=0,count=0;
+      for(let c=c1;c<c2;c++){const x=axis==='vertical'?c:pos,y=axis==='vertical'?pos:c,k=(y*w+x)*4;rr+=data[k];gg+=data[k+1];bb+=data[k+2];count++;}
+      const lab=rgbLab(rr/Math.max(1,count),gg/Math.max(1,count),bb/Math.max(1,count));
+      profile[pos]=Math.hypot(lab[1],lab[2]);
+    }
+    const smooth=new Float32Array(length);
+    for(let i=0;i<length;i++){let sum=0,n=0;for(let j=Math.max(0,i-2);j<=Math.min(length-1,i+2);j++){sum+=profile[j];n++;}smooth[i]=sum/n;}
+    const mask=new Uint8Array(length);for(let i=0;i<length;i++)mask[i]=smooth[i]>=7?1:0;
+    // Bridge short gaps caused by shadows and uneven pad edges.
+    for(let i=1;i<length-4;i++)if(mask[i-1]&&mask[i+4])for(let j=i;j<i+4;j++)mask[j]=1;
+    const intervals=[];let start=-1;
+    for(let i=0;i<length;i++){if(mask[i]&&start<0)start=i;if(!mask[i]&&start>=0){if(i-start>=10)intervals.push([start,i-1]);start=-1;}}
+    if(start>=0&&length-start>=10)intervals.push([start,length-1]);
+    if(intervals.length<7)return [];
+    const candidates=[];
+    for(const [a,b] of intervals){
+      const size=b-a+1;
+      if(size<10||size>Math.max(170,medCross*2.6))continue;
+      if(axis==='vertical')candidates.push({x:center-medCross/2,y:a,w:medCross,h:size,cx:center,cy:(a+b)/2,area:medCross*size,source:'lab-profile'});
+      else candidates.push({x:a,y:center-medCross/2,w:size,h:medCross,cx:(a+b)/2,cy:center,area:medCross*size,source:'lab-profile'});
+    }
+    return candidates;
   }
 
   function dedupeAlong(group,along,cross,sizeKey){
@@ -85,7 +143,11 @@
         const crossSpread=Math.max(...seven.map(p=>p[cross]))-Math.min(...seven.map(p=>p[cross]));
         const alignmentRatio=crossSpread/Math.max(1,medSize);
         const span=seven[6][along]-seven[0][along],lengthRatio=span/Math.max(1,medSize);
-        const regularityOK=gapCV<=.72&&sizeCV<=.68&&alignmentRatio<=1.35&&lengthRatio>=4.2;
+        // A reagent pad should be a compact, approximately square patch, not
+        // a tiny chart swatch or text/label fragment. These bounds are applied
+        // to the full seven-pad sequence, including Lab fallback candidates.
+        const padShapeOK=seven.every(p=>p.w*p.h>=350&&p.w/p.h>=.4&&p.w/p.h<=2.0);
+        const regularityOK=gapCV<=.72&&sizeCV<=.68&&alignmentRatio<=1.35&&lengthRatio>=4.2&&padShapeOK;
         const score=Math.max(0,Math.min(99,Math.round(100-gapCV*28-sizeCV*20-alignmentRatio*18+Math.min(8,(lengthRatio-4.2)*1.2))));
         if(!best||score>best.score)best={points:seven,axis,score,gapCV,sizeCV,alignmentRatio,lengthRatio,regularityOK,detectedCount:group.length};
       }
@@ -108,8 +170,17 @@
     }
     const focus=count?Math.max(0,lap2/count-(lap/count)**2):0;
     const comps=components(data,w,h);
-    const vertical=bestSequence(comps,'vertical'),horizontal=bestSequence(comps,'horizontal');
-    const seq=[vertical,horizontal].filter(Boolean).sort((a,b)=>b.score-a.score)[0]||null;
+    let vertical=bestSequence(comps,'vertical'),horizontal=bestSequence(comps,'horizontal');
+    let seq=[vertical,horizontal].filter(Boolean).sort((a,b)=>b.score-a.score)[0]||null;
+    // If the colour-only pass did not find a reliable seven-pad sequence,
+    // augment it with low-saturation Lab-profile candidates from aligned anchors.
+    if(!seq||!seq.regularityOK){
+      const labV=labProfileFallback(data,w,h,comps,'vertical'),labH=labProfileFallback(data,w,h,comps,'horizontal');
+      const augmented=comps.concat(labV,labH);
+      vertical=bestSequence(augmented,'vertical');horizontal=bestSequence(augmented,'horizontal');
+      const fallbackSeq=[vertical,horizontal].filter(Boolean).sort((a,b)=>b.score-a.score)[0]||null;
+      if(fallbackSeq&&fallbackSeq.regularityOK)seq=fallbackSeq;
+    }
     return {w,h,scale,mean,contrast,focus,components:comps,sequence:seq};
   }
 
@@ -138,14 +209,15 @@
     };
     const blockers=[],warnings=[];
     const identityOK=!!(s&&s.regularityOK),focusOK=a.focus>=3,exposureOK=a.mean>=24&&a.mean<=250;
+    const quality={accepted:focusOK&&exposureOK,focusOK,exposureOK,focus:Math.round(a.focus*10)/10,brightness:Math.round(a.mean),minimumFocus:3,brightnessRange:[24,250]};
     if(!identityOK)blockers.push('A complete seven-pad sequence was not confidently detected.');
-    if(!focusOK)blockers.push('The image may be too blurred. Retake in focus or mark pads manually if all seven are clear.');
-    if(!exposureOK)blockers.push(a.mean<42?'The image is too dark. Use even lighting.':'The image is overexposed. Reduce glare and retake.');
+    if(!focusOK)blockers.push('The image may be too blurred. Retake in focus. Manual pad marking cannot override this quality failure.');
+    if(!exposureOK)blockers.push(a.mean<24?'The image is too dark. Use even lighting. Manual pad marking cannot override this quality failure.':'The image is overexposed. Reduce glare and retake. Manual pad marking cannot override this quality failure.');
     if(a.contrast<5)warnings.push('Very low overall contrast; inspect the strip carefully.');
     warnings.push('Pale/near-white pads and strips on strongly coloured backgrounds may require manual pad marking.');
     warnings.push('Visual inspection remains required for dirt, oil, chemical interference and expiry.');
     const verification={
-      accepted:identityOK&&focusOK&&exposureOK,
+      accepted:identityOK&&quality.accepted,quality,
       identity:identityOK?'seven-pad-pattern-detected':'not-confidently-detected',
       score:s?s.score:0,detectedPadRegions:s?7:0,axis:s?s.axis:null,
       focus:Math.round(a.focus*10)/10,brightness:Math.round(a.mean),

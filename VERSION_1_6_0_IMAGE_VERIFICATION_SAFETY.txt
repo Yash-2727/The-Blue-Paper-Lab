@@ -1,0 +1,20 @@
+TBPL v1.6.0 — Image verification safety update
+
+Incremental update based on the v1.5.1 Node backend project. Existing UI, three-strip workflow, chart profiles, colour matching, CIEDE2000, reports, API client and backend are retained.
+
+Changes:
+- Exposes image-quality acceptance separately from seven-pad pattern detection in ImageVerifier.inspect().
+- Manual pad marking remains available when automatic pad segmentation fails, but it can no longer override severe image focus/exposure failures.
+- Analysis re-checks the independent image-quality gate immediately before colour sampling.
+- Restores the unmarked source image before manual orientation colour sampling so temporary numbered click markers do not contaminate orientation comparisons.
+- Adds explicit technician-facing messages when an image-quality failure blocks manual analysis.
+
+Validation performed:
+- `node --check js/image-verifier.js` — passed.
+- `node --check js/script.js` — passed.
+- Full browser image-detection accuracy has NOT been established by these syntax checks. Run the manual test checklist in TEST_PLAN_v1_6_0_IMAGE.md.
+
+Limitations retained:
+- Detector remains a heuristic, not a trained AI model.
+- This update does not yet add perspective/rotation correction, semantic strip classification, validated glare/contamination detection, or a labelled-image training pipeline.
+- Do not use strip estimates as certified drinking-water compliance results.

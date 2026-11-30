@@ -1,0 +1,19 @@
+BLUE PAPER LAB v1.7.5 — FULL-SCREEN WATER QUALITY MAP
+
+Changes:
+- Added a dedicated full-screen Water Quality Map workspace and Show Map entry point.
+- Captures GPS coordinates and accuracy when the technician requests GPS.
+- Attempts automatic GPS capture when saving a sample if GPS was not previously captured (browser permission required).
+- Stores GPS metadata and location source with each new sample record.
+- Displays saved GPS sample locations with clickable sample/result popups.
+- Includes parameter, water-source, screening-status, date-range and pincode/village search filters.
+- Pincode-only records are geocoded online through OpenStreetMap Nominatim and shown as approximate locations.
+- Uses OpenStreetMap tiles via Leaflet; internet is required for map tiles and pincode geocoding.
+- Clearly distinguishes screening flags from drinking-water safety certification.
+
+Important:
+- Existing historical records without GPS coordinates are not retroactively assigned exact locations.
+- Pincode geocoding is approximate and may locate a postal area centroid, not the sample point.
+- The "No review flag" marker means the provisional colour-match diagnostic did not flag a close match; it does NOT mean the water is safe or compliant.
+- Existing backend deployments must preserve the new gps and locationSource fields in saved sample records. If backend schema strips unknown fields, update the backend storage schema/API accordingly.
+- Test GPS permission, local fallback records, backend persistence, offline mode, mobile layout and geocoding before field deployment.

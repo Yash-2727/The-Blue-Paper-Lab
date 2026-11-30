@@ -1,4 +1,4 @@
-# THE BLUE PAPER LAB — Aquarium 7-in-1 Strip Analysis Prototype (v1.4.5)
+# THE BLUE PAPER LAB — Aquarium 7-in-1 Strip Analysis Prototype (v1.7.5)
 
 ## Run locally
 1. Extract the ZIP.
@@ -77,7 +77,7 @@ Before concentration analysis, the app now compares the seven detected pad colou
 This is a conservative chart-consistency heuristic, not a trained visual classifier. Its thresholds require validation on a larger labelled image set. Existing CIEDE2000 matching, multi-region colour extraction, duplicate-image screening, and the existing UI/workflow are retained.
 
 ## Version 1.4.3 image-detection reliability update
-If automatic pad detection cannot confidently locate all seven pads, the verification panel now offers **Mark 7 Pads Manually**. Click each pad centre in manufacturer order (Nitrate, Nitrite, Chlorine, GH, TA, KH, pH). The app checks that the points form one aligned, evenly spaced sequence and then runs the existing chart-based orientation check. A clearly reversed order is still blocked. If chart-based orientation is inconclusive, the technician may confirm the first pad visually.
+Version 1.7.0 rejects failed strip-pattern images without exposing manual pad marking. The detector is heuristic and requires validation against labelled valid-strip and unrelated-image samples.
 
 Duplicate-photo similarity is now a warning rather than an automatic upload blocker because the previous small image hash could mistake different strip photographs with similar plain backgrounds as duplicates.
 
@@ -88,6 +88,29 @@ Duplicate-photo similarity is now a warning rather than an automatic upload bloc
 - Improved pale-pad segmentation by lowering the chroma threshold, increasing detector working resolution, and modestly relaxing pad geometry tolerances. Seven-pad sequence alignment and spacing checks remain in place.
 - Reduced strict image focus/exposure thresholds slightly to avoid rejecting usable images prematurely. Poor images still receive warnings and can use technician-assisted manual marking.
 - Added a dashed strip-region boundary around the seven detected pads in the review overlay, in addition to numbered pad centres.
-- Retained manual seven-pad marking, orientation review, CIEDE2000, multi-region median sampling, chart profiles, existing screens, records and report workflow.
+- Updated strict strip verification, robust central colour sampling, chart-match ranking, customer details and professional report output.
 
 Limitations: A photograph cannot reliably prove that two unmarked physical strips are different when their visible pad colours and geometry are identical. This build detects exact duplicate files; it does not claim physical-strip identity recognition. Automatic pad detection remains heuristic and requires technician review and browser testing across a larger labelled image set.
+
+## Node.js backend (added in v1.5 backend integration)
+The project now includes a Node.js + Express REST API and SQLite database in the `backend/` folder. The frontend uses the API for central sample records and chart-profile persistence when the backend is running, while retaining local browser storage as an offline fallback.
+
+**Quick start (Windows):** double-click `START_BACKEND_WINDOWS.bat` or open a terminal in `backend/`, run `npm install`, then `npm start`. In another terminal, serve the project root on port 5500 (for example `npx serve . -l 5500`) and open `http://127.0.0.1:5500`. Full setup, routes, database tables and security limitations are documented in `backend/README.md`.
+
+
+## Backend compatibility update (v1.0.1)
+The backend now uses `sql.js` (WebAssembly SQLite) instead of `better-sqlite3`. This avoids the Visual Studio C++ Build Tools requirement on Windows Node.js 24. See `backend/README.md` for clean-install instructions.
+
+## Version control workflow (recommended)
+Keep one permanent project folder and connect it to a GitHub repository using GitHub Desktop. For each feature update, replace or edit only the changed files, review the changed-file list, test locally, then commit and push. On another computer, use Pull origin to receive the latest changes. Do not commit `node_modules`, `.env`, or the local SQLite database; back up real sample data separately. The root `.gitignore` excludes these local/runtime files.
+
+## v1.7.0 image verification safety update
+See `VERSION_1_7_0_STRICT_VERIFICATION_COLOUR_REPORT.txt` for the current update notes. Version 1.7.0 tightens strip-pattern checks, rejects failed images without a manual marking option, improves robust central pad sampling and chart ranking, adds customer details, and redesigns the report. The detector remains heuristic and needs browser validation with a larger labelled image set.
+
+
+## Version 1.7.2 detector regression fix
+The seven-pad acceptance logic has been restored to the previously working v1.6.0 criteria. The v1.7.1 image-loading fix is retained. See VERSION_1_7_2_DETECTOR_ROLLBACK_FIX.txt.
+
+
+## Version 1.7.5 — Smart mobile camera capture
+See `VERSION_1_7_4_SMART_CAMERA_CAPTURE.txt` for details. The existing Upload / capture image areas now launch an in-app rear-camera overlay on supported browsers. Live preview includes heuristic brightness, sharpness and resolution guidance, optional torch control, and capture metadata. Captured JPEGs are passed through the unchanged existing image-verification and analysis pipeline. The existing file-upload fallback remains available. Camera access requires HTTPS or localhost and browser/device support; colour accuracy still requires controlled illumination and validation.

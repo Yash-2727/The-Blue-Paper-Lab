@@ -1,0 +1,7 @@
+# Mobile PWA package
+- Added web app manifest, app icons, mobile web-app metadata and standalone display mode.
+- Added service-worker caching for the application shell and static reference chart assets.
+- Existing UI, strip-analysis logic, camera overlay and image-processing modules are retained.
+- Install from an HTTPS host on Android or iOS using the browser's Install / Add to Home Screen feature.
+- This is a PWA, not a compiled native Android APK or iOS IPA.
+- Browser-local records do not automatically sync between devices; the development API's 127.0.0.1 endpoint is not a remote backend on a phone.

@@ -5,6 +5,7 @@
 /* Automatic image-verification status */
 .verification-result{margin-top:9px;padding:9px 10px;border:1px solid #dfe7ea;border-radius:7px;background:#f7f9fa;color:#60717a;font-size:10px;line-height:1.5;min-height:38px;overflow-wrap:anywhere}
 .verification-result.pass{background:#edf7f1;border-color:#b8ddc6;color:#286044}
+.verification-result.review{background:#fff8e7;border-color:#e7d5a1;color:#765a18}
 .verification-result.fail{background:#fff0ef;border-color:#edc2bd;color:#963d36}
 .verification-result div+div{margin-top:3px}
 .rep-controls .analyze-one:disabled{opacity:.35;cursor:not-allowed}
@@ -24,3 +25,46 @@
 
 .manual-pad-tools{margin-top:10px;padding:12px;border:1px solid #d8e5e8;border-radius:8px;background:#f6fafb}.manual-pad-tools p{margin:6px 0;line-height:1.5}.manual-pad-tools button{margin-top:6px}.preview-wrap canvas{touch-action:manipulation}
 .manual-pad-tools{margin-top:10px;padding:12px;border:1px solid #d8e5e8;border-radius:8px;background:#f6fafb}.manual-pad-tools p{margin:6px 0;line-height:1.5}.manual-pad-tools button{margin-top:6px}.preview-wrap canvas{touch-action:manipulation}
+
+
+/* v1.7.4 Smart camera overlay. The existing application layout is unchanged. */
+.tbpl-camera-modal{display:none;position:fixed;inset:0;z-index:9999;background:rgba(9,22,29,.82);padding:18px;align-items:center;justify-content:center}
+.tbpl-camera-modal.open{display:flex}
+.tbpl-camera-dialog{width:min(680px,100%);max-height:94vh;overflow:auto;background:#fff;border-radius:14px;padding:16px;box-shadow:0 20px 70px #0006}
+.tbpl-camera-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;color:#203b49}
+.tbpl-camera-head b{display:block;font:700 16px Manrope}
+.tbpl-camera-head small{display:block;color:#7b8a91;font-size:11px;margin-top:3px}
+.tbpl-camera-close{border:0;background:#edf2f3;border-radius:50%;width:34px;height:34px;font-size:23px;line-height:1;color:#38515b;cursor:pointer}
+.tbpl-camera-stage{position:relative;background:#111;border-radius:9px;overflow:hidden;min-height:220px;display:flex;align-items:center;justify-content:center}
+.tbpl-camera-stage video{display:block;width:100%;max-height:62vh;object-fit:contain}
+.tbpl-camera-guide{position:absolute;inset:12% 9%;border:2px dashed rgba(255,255,255,.85);border-radius:8px;pointer-events:none;display:flex;align-items:flex-end;justify-content:center}
+.tbpl-camera-guide:before{content:"";position:absolute;inset:12% 8%;border:1px solid rgba(255,255,255,.55);border-radius:5px}
+.tbpl-camera-guide small{background:rgba(0,0,0,.62);color:#fff;padding:5px 9px;border-radius:5px;margin-bottom:8px;font-size:10px}
+.tbpl-camera-checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:11px}
+.tbpl-camera-check{padding:8px;border-radius:6px;background:#f1f4f5;color:#5e7078;font-size:10px;text-align:center}
+.tbpl-camera-check.good{background:#edf7f1;color:#286044}
+.tbpl-camera-check.warn{background:#fff5e4;color:#8a6419}
+.tbpl-camera-hint{font-size:11px;color:#71818a;line-height:1.5;margin:9px 0}
+.tbpl-camera-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.tbpl-camera-error{font-size:11px;color:#963d36;margin-top:9px;line-height:1.5}
+body.tbpl-camera-open{overflow:hidden}
+@media(max-width:520px){.tbpl-camera-modal{padding:8px}.tbpl-camera-dialog{padding:12px;border-radius:11px}.tbpl-camera-stage{min-height:180px}.tbpl-camera-checks{grid-template-columns:1fr}.tbpl-camera-actions{display:grid;grid-template-columns:1fr 1fr}.tbpl-camera-capture{grid-column:1/-1}.tbpl-camera-stage video{max-height:55vh}}
+
+/* v1.7.5 full-screen water-quality map */
+.map-fullscreen{position:fixed!important;inset:0;z-index:30;background:#f3f6f7;padding:22px 26px 18px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.map-topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.map-topbar h1{font:800 25px Manrope;margin:5px 0 3px;color:#172f3d}
+.map-topbar p{margin:0;color:#71808a;font-size:12px}
+.map-top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.map-controls{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr)) minmax(190px,1.4fr);gap:10px;background:#fff;border:1px solid #dce5e9;border-radius:10px;padding:12px}
+.map-controls label{font-size:10px;font-weight:700;color:#52636b}
+.map-controls select,.map-controls input{display:block;width:100%;margin-top:5px;border:1px solid #d7e1e5;border-radius:6px;padding:9px;background:#fff;font:12px 'DM Sans';color:#263942}
+.map-legend{display:flex;align-items:center;gap:18px;flex-wrap:wrap;color:#53636b;font-size:10px}
+.map-legend small{margin-left:auto;color:#87949a}
+.map-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.map-dot.green{background:#26845b}.map-dot.amber{background:#d69a32}.map-dot.grey{background:#7d8990}
+#tbplMap{flex:1;min-height:360px;border:1px solid #d5e0e4;border-radius:10px;overflow:hidden;background:#e9eff0}
+.map-loading{height:100%;min-height:360px;display:grid;place-items:center;color:#62737b;font-size:13px}
+.map-message{font-size:10px;color:#71808a}
+.tbpl-popup{font:12px 'DM Sans';line-height:1.5;min-width:190px}.tbpl-popup p{margin:6px 0;color:#805a18}.tbpl-popup table{width:100%;border-collapse:collapse;margin-top:6px}.tbpl-popup td{padding:3px 5px;border-top:1px solid #e5eaec}.tbpl-popup small{display:block;margin-top:6px;color:#71808a}
+@media(max-width:850px){.map-fullscreen{padding:14px}.map-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.map-search-label{grid-column:span 2}.map-legend small{margin-left:0}}
+@media(max-width:520px){.map-topbar h1{font-size:21px}.map-top-actions{width:100%}.map-top-actions .btn{flex:1}.map-controls{grid-template-columns:1fr 1fr;gap:8px}.map-fullscreen{padding:10px}.map-legend{gap:9px}#tbplMap{min-height:55vh}}

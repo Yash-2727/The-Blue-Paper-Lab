@@ -1,0 +1,13 @@
+THE BLUE PAPER LAB AQUARIUM 7-IN-1 STRIP ANALYSIS
+Version 1.7.0 – Strict Image Gate, Colour Match Upgrade, Customer Form & Professional Report
+
+Changes:
+- Removed manual pad marking and manual orientation confirmation. Images that fail strip identity/pad-pattern checks are rejected.
+- Added stricter pattern checks for aligned seven-pad geometry, pad size consistency, confidence and expected colour diversity.
+- Updated pad colour extraction to nine central patches with luminance/outlier filtering and robust median aggregation.
+- Colour ranking uses CIEDE2000 plus a modest normalized RGB chromaticity consistency term; diagnostics retain raw ΔE00.
+- Added customer mobile, email, organization and address fields to sample records.
+- Redesigned downloadable HTML report for professional print / Save as PDF use, including customer/site information, results, swatches, diagnostics, verification summary, notes and limitations.
+
+Important:
+The identity detector is still a heuristic, not a trained image classifier. It may reject valid strip images or, in rare cases, accept visually similar patterns. The chart swatches are photo-derived approximations. Colour comparison has not been validated against reference concentrations and must not be used to certify drinking-water compliance.

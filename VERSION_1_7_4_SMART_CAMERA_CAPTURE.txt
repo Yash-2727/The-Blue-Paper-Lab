@@ -1,0 +1,24 @@
+# Version 1.7.4 — Smart mobile camera capture
+
+## UI preservation
+- The existing main application layout, replicate cards, labels, workflow, and analysis screens are retained.
+- The existing Upload / capture image area now opens an in-app camera overlay on browsers that support `getUserMedia`.
+- The overlay is created only when requested; it does not occupy space in the existing application UI.
+
+## Camera functionality
+- Requests the rear-facing camera (`facingMode: environment`) with ideal 1920×1080 resolution.
+- Starts live preview and requests continuous autofocus, auto-exposure, and auto-white-balance modes only when the camera reports support.
+- Provides a torch toggle when the browser/device exposes torch capability.
+- Shows live guidance for brightness/clipping, coarse sharpness, and preview resolution.
+- Captures a JPEG and transfers it to the existing image input pipeline, preserving the current verification, seven-pad detection, orientation check, colour matching, and three-replicate workflow.
+- Provides a Choose existing photo fallback.
+- Stores available camera metadata (source, timestamp, resolution, facing mode, supported focus/exposure/white-balance modes, torch use, and a quality snapshot) with the replicate record and includes capture source/resolution in the HTML report.
+- File uploads are still supported.
+
+## Important limitations
+- Camera access requires a secure context (HTTPS or localhost) and user permission.
+- Camera controls vary by browser and handset. `getUserMedia` does not guarantee manual ISO, shutter speed, focus distance, or white-balance control. The app requests supported continuous automatic modes; unsupported controls are omitted.
+- The live brightness and Laplacian sharpness checks are guidance heuristics, not validated acceptance thresholds. They do not prove the image is analytically suitable.
+- Browser camera processing may alter colour. The capture feature does not replace a controlled lighting enclosure, calibrated colour reference, or phone-specific validation.
+- Torch support is optional and device-dependent. A phone flashlight is not treated as a calibrated illumination source.
+- The captured image still passes through the original v1.7.3 verification and analysis logic. No existing detector thresholds or colour-matching algorithms were changed.

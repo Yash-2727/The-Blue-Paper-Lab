@@ -1,0 +1,25 @@
+Version 1.7.3 regression test notes
+
+Test basis: four user-uploaded JPEG images supplied in the conversation.
+Images were normalized for EXIF orientation before running the verifier logic.
+
+Results:
+- 2026-11-06 2.52.14 PM3: ACCEPT, 7 pads, vertical sequence
+- 2026-11-06 2.52.47 PM: ACCEPT, 7 pads, Lab-profile fallback used
+- 2026-11-06 2.52.59 PM: ACCEPT, 7 pads, vertical sequence
+- 2026-11-06 2.59.49 PM: ACCEPT, 7 pads, vertical sequence
+
+The four photos pass image verification and pad detection in the test harness.
+Their approximate-chart orientation scores do not meet a strong-confidence
+threshold; they therefore proceed with an explicit visual orientation review.
+
+False-positive check:
+- Aquarium 7-in-1 chart photo #2: rejected after compact-pad shape/area check.
+
+Known limitation:
+- Bundled sample-3.jpeg (strip photographed on a strongly coloured orange
+  background) is still rejected. Do not treat this detector as universally
+  validated for every background, lighting or camera.
+
+This was a JavaScript verifier logic test using the uploaded image pixel data;
+full browser upload, report generation and server persistence were not tested.
